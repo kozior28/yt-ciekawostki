@@ -64,6 +64,7 @@ def run_step(film_id: str) -> None:
     parts = [f"[{i}:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
              f"setsar=1,fps={config.FPS},setpts=PTS-STARTPTS[c{i}]" for i in range(n)]
     video = ";".join(parts) + ";" + "".join(f"[c{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0"
+    video += f",eq=brightness={config.VIDEO_DIM}"      # przyciemnienie przed napisami (napisy zostają jasne)
     if (out / "subs.ass").exists():
         video += ",ass=subs.ass"      # ścieżka względna: ffmpeg odpala się w folderze filmu
     else:

@@ -13,6 +13,7 @@ OUTPUT_DIR = ROOT / "output"
 
 VIDEO_W, VIDEO_H, FPS = 1080, 1920, 30
 MUSIC_MEAN_DB = -31.3        # docelowa średnia głośność muzyki w miksie (lektor ma ok. -22,6 dB); mniejsza liczba = ciszej
+VIDEO_DIM = -0.05            # lekkie przyciemnienie tła (eq brightness), żeby napisy były czytelne na jasnych klipach
 TAIL_SECONDS = 0.6           # cisza po ostatnim słowie lektora
 
 ELEVEN_MODEL = "eleven_multilingual_v2"

@@ -42,3 +42,12 @@ def test_metadata_fallbacks_and_limits():
     text = p.build_metadata({"title": "T" * 150, "script": "Ala. Ma kota.", "keywords": ["x y"]},
                             [{"author": "Jan", "page": "http://p"}], "m.mp3")
     assert "Jan" in text and "m.mp3" in text and ("T" * 100) in text and ("T" * 101) not in text
+
+
+def test_word_highlight_events():
+    groups = s.group_words(s.words_from_alignment(alignment("ala ma kota")))
+    ass = s.build_ass(groups)
+    events = [l for l in ass.splitlines() if l.startswith("Dialogue")]
+    assert len(events) == 3                          # jedno zdarzenie na słowo
+    assert events[0].count(s.HIGHLIGHT) == 1 and "ALA" in events[0]
+    assert "KOTA" in events[2]

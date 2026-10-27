@@ -9,6 +9,9 @@ from pipeline.common import PipelineError, film_dir
 MAX_WORDS = 3          # tyle słów naraz na ekranie
 MAX_CHARS = 24         # i nie więcej znaków w jednym napisie
 FONT, FONT_SIZE = "Arial Black", 80
+OUTLINE, SHADOW = 10, 4       # gruby obrys i cień: czytelność na jasnych klipach (lodowiec, wodospad)
+HIGHLIGHT = "&H0000D4FF"      # kolor aktualnie czytanego słowa (ASS: &HAABBGGRR, tu żółty); reszta jest biała
+WHITE = "&H00FFFFFF"
 BREAK_AFTER = ".?!…"   # koniec zdania zawsze zamyka napis
 
 
@@ -41,8 +44,13 @@ def group_words(words: list[dict]) -> list[dict]:
             cur = []
     if cur:
         groups.append(cur)
-    return [{"text": " ".join(w["text"] for w in g).upper().rstrip(",;:"),
-             "start": g[0]["start"], "end": g[-1]["end"]} for g in groups]
+    out = []
+    for g in groups:
+        texts = [w["text"].upper() for w in g]
+        texts[-1] = texts[-1].rstrip(",;:")
+        out.append({"text": " ".join(texts), "start": g[0]["start"], "end": g[-1]["end"],
+                    "words": [{"text": t, "start": w["start"]} for t, w in zip(texts, g)]})
+    return out
 
 
 def ass_time(t: float) -> str:
@@ -60,19 +68,26 @@ WrapStyle: 2
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Shorts,{FONT},{FONT_SIZE},&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,8,3,5,60,60,0,1
+Style: Shorts,{FONT},{FONT_SIZE},{WHITE},{WHITE},&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,{OUTLINE},{SHADOW},5,60,60,0,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     events = []
     for i, g in enumerate(groups):
-        # napis trwa do startu następnego (bez migania pustym ekranem w krótkich pauzach),
-        # ale nie dłużej niż 0,4 s po ostatnim słowie
-        end = g["end"] + 0.4
+        # napis (grupa) trwa do startu następnego, ale najwyżej 0,4 s po ostatnim słowie
+        group_end = g["end"] + 0.4
         if i + 1 < len(groups):
-            end = min(end, groups[i + 1]["start"])
-        events.append(f"Dialogue: 0,{ass_time(g['start'])},{ass_time(max(end, g['end']))},Shorts,,0,0,0,,{g['text']}")
+            group_end = min(group_end, groups[i + 1]["start"])
+        group_end = max(group_end, g["end"])
+        # Jedno zdarzenie na słowo: cała grupa jest widoczna, a aktualnie czytane słowo ma kolor HIGHLIGHT.
+        # Zdarzenie słowa trwa od jego startu do startu następnego (bez dziur i migania).
+        for j, w in enumerate(g["words"]):
+            start = g["start"] if j == 0 else w["start"]
+            end = g["words"][j + 1]["start"] if j + 1 < len(g["words"]) else group_end
+            text = " ".join(f"{{\\1c{HIGHLIGHT}&}}{x['text']}{{\\1c{WHITE}&}}" if k == j else x["text"]
+                            for k, x in enumerate(g["words"]))
+            events.append(f"Dialogue: 0,{ass_time(start)},{ass_time(end)},Shorts,,0,0,0,,{text}")
     return head + "\n".join(events) + "\n"
 
 

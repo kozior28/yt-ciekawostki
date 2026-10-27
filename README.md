@@ -69,7 +69,7 @@ Inny dostawca TTS: nowy plik w `pipeline/providers/` z funkcją `synthesize(text
 
 ## Strojenie
 
-- Napisy: `FONT_SIZE`, `MAX_WORDS`, `MAX_CHARS` na górze `pipeline/s5_subtitles.py`
+- Napisy: `FONT_SIZE`, `OUTLINE`, `SHADOW`, `HIGHLIGHT`, `MAX_WORDS`, `MAX_CHARS` na górze `pipeline/s5_subtitles.py`; przyciemnienie tła: `VIDEO_DIM` w `config.py`
 - Głośność muzyki: `MUSIC_MEAN_DB` w `config.py` (docelowa średnia w miksie, wyrównuje różne utwory)
 - Długość scenariusza: `SCRIPT_WORDS` w `config.py`
 - Próg duplikatów tematów: `threshold` w `is_duplicate` (`s1_topic.py`)
