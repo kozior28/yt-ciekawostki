@@ -7,12 +7,22 @@ import config
 from pipeline.common import PipelineError, audio_duration, film_dir, run
 
 
+def licensed(track) -> bool:
+    """Utwór jest dozwolony tylko wtedy, gdy jego nazwa pliku jest wpisana w music/LICENSES.md."""
+    registry = config.MUSIC_DIR / "LICENSES.md"
+    return registry.exists() and track.name in registry.read_text(encoding="utf-8")
+
+
 def pick_music():
     tracks = [p for p in config.MUSIC_DIR.glob("*") if p.suffix.lower() in {".mp3", ".wav", ".m4a"}]
-    if not tracks:
-        print("[Montaż] UWAGA: folder music/ jest pusty — film bez muzyki.")
+    allowed = [t for t in tracks if licensed(t)]
+    for t in tracks:
+        if t not in allowed:
+            print(f"[Montaż] POMIJAM {t.name}: brak wpisu w music/LICENSES.md (wpisz źródło i licencję).")
+    if not allowed:
+        print("[Montaż] UWAGA: brak utworów z wpisem w LICENSES.md — film bez muzyki.")
         return None
-    return random.choice(tracks)
+    return random.choice(allowed)
 
 
 def run_step(film_id: str) -> None:
