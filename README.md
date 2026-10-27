@@ -19,7 +19,7 @@ cp .env.example .env      # i wpisz klucze
 Klucze w `.env`: `GEMINI_API_KEY`, `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`, `PIXABAY_API_KEY`.
 Opcjonalnie `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`. Plik `.env` jest w `.gitignore`. Nigdy nie wklejaj kluczy do czatu ani do commitów.
 
-Uwaga o głosach: darmowy plan ElevenLabs nie pozwala używać przez API głosów z biblioteki (błąd 402). Działają głosy `premade`.
+Uwaga o głosach: darmowy plan ElevenLabs nie pozwala używać przez API głosów z biblioteki (błąd 402) ani używać wyników komercyjnie. Do monetyzacji potrzebny jest płatny plan (od Startera). Szczegóły o lektorach: sekcja „Lektorzy (rotacja głosów)".
 
 ## Codzienna praca
 
@@ -37,10 +37,36 @@ Wszystkie komendy uruchamiasz z folderu projektu jako `.venv/bin/python cli.py .
 | `swap <id> <nr> [zapytanie]` | podmienia klip (stary trafia na czarną listę) |
 | `remix <id>` | składa film od nowa z wybranych klipów, bez lektora (nie zużywa limitu ElevenLabs) |
 | `rescene <id>` | nowe zapytania scen z Gemini (tekst bez zmian) |
+| `voices` | głosy na koncie i w rotacji (`*` = w rotacji) |
+| `voices add <voice_id>` | dodaje głos z biblioteki do konta i rotacji (zajmuje miejsce w planie) |
+| `voices use <voice_id>` / `voices drop <voice_id>` | dodaje głos z konta do rotacji / usuwa go z rotacji |
+| `library [fraza]` | polskie głosy z biblioteki i linki do próbek |
+| `voice-test <id>` | próbki wszystkich głosów z rotacji na tym samym fragmencie (zużywa ok. 200 znaków na głos) |
 
 Przepływ: `run` → sprawdź `claims.md` (zmień `- [ ]` na `- [x]`) → `approve <id>` → `run <id>` → obejrzyj → ewentualnie `clips` / `swap` / `remix`.
 
 Wynik trafia do `output/<id>/`: `final.mp4`, `metadata.txt` (tytuł, opis, tagi, atrybucja, lista kontrolna).
+
+## Lektorzy (rotacja głosów)
+
+Każdy nowy film dostaje **inny głos niż poprzedni**, wybrany spośród tych z `voices.json`, najrzadziej używanych (losowo przy remisie). Wybór zapisuje się w `output/<id>/script.json` (pole `voice`), więc `remix` i ponowne `run <id>` używają zawsze tego samego lektora. Głos jest losowany dopiero w kroku lektora, po `approve`.
+
+`voices.json` (same identyfikatory głosów, nie klucze API):
+
+```json
+{"voices": [
+  {"id": "rGH9gtijy0D7F144XWGo", "name": "Jacek"},
+  {"id": "hq1SDzCP9HutY7Ea9PAW", "name": "Kinga", "speed": 1.05, "stability": 0.45}
+]}
+```
+
+Każdy głos może nadpisać ustawienia syntezy `stability`, `similarity`, `style`, `speed`. Wartości domyślne: `VOICE_DEFAULTS` w `config.py` (0,5 / 0,75 / 0 / 1,0).
+
+Jak dodać nowy głos: `library` → odsłuchaj próbkę z linku → `voices add <voice_id>` → `voice-test <id-filmu>` i odsłuchaj `output/voice_samples/`. Plan Starter ma 10 miejsc na głosy.
+
+Bez `voices.json` używany jest jeden głos z `ELEVENLABS_VOICE_ID` w `.env`.
+
+Uwagi: głosy z biblioteki mają własne warunki użycia komercyjnego, które sprawdzasz sam. Nie dodawaj klonów prawdziwych osób bez ich zgody. Głosy mówią w różnym tempie (ta sama treść trwa 14–20 s), więc przy wolnych głosach pilnuj długości Shorta (do 60 s).
 
 ## Struktura
 
@@ -53,11 +79,14 @@ pipeline/
   s2_script.py          # scenariusz JSON z Gemini
   s3_review.py          # claims.md, approve/reject, bramka
   s4_voice.py           # lektor (+ czasy znaków do napisów)
+  voices.py             # rotacja lektorów (wybór głosu per film)
+  voices_cmd.py         # komendy voices / library / voice-test
   s5_subtitles.py       # napisy ASS
   s6_background.py      # klipy Pixabay, clips/swap
   s7_render.py          # montaż FFmpeg 1080x1920
   s8_package.py         # metadata.txt
   providers/            # llm_gemini.py, tts_elevenlabs.py (do podmiany)
+voices.json             # lektorzy w rotacji
 music/                  # Twoja muzyka royalty-free + LICENSES.md
 data/                   # topics.json, bad_clips.json, cache/
 output/                 # gotowe filmy
@@ -65,7 +94,7 @@ tests/
 ```
 
 Każdy krok uruchomisz osobno, np. `.venv/bin/python -m pipeline.s5_subtitles <id>`. Kroki rozmawiają przez pliki w `output/<id>/`.
-Inny dostawca TTS: nowy plik w `pipeline/providers/` z funkcją `synthesize(text, out_mp3, out_alignment)` i zmiana importu w `s4_voice.py`.
+Inny dostawca TTS: nowy plik w `pipeline/providers/` z funkcją `synthesize(text, out_mp3, out_alignment, voice)` (`voice` to słownik z `voices.json`) i zmiana importu w `s4_voice.py`.
 
 ## Strojenie
 
