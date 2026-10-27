@@ -12,7 +12,7 @@ CACHE_DIR = ROOT / "data" / "cache"
 OUTPUT_DIR = ROOT / "output"
 
 VIDEO_W, VIDEO_H, FPS = 1080, 1920, 30
-MUSIC_VOLUME = 0.10          # 0.10 ≈ -20 dB względem oryginału; lektor zostaje głośny
+MUSIC_MEAN_DB = -31.3        # docelowa średnia głośność muzyki w miksie (lektor ma ok. -22,6 dB); mniejsza liczba = ciszej
 TAIL_SECONDS = 0.6           # cisza po ostatnim słowie lektora
 
 ELEVEN_MODEL = "eleven_multilingual_v2"

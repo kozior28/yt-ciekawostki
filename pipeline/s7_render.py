@@ -1,6 +1,7 @@
 """Krok MONTAŻ. Uruchom: python -m pipeline.s7_render <id-filmu>"""
 import json
 import random
+import re
 import sys
 
 import config
@@ -11,6 +12,20 @@ def licensed(track) -> bool:
     """Utwór jest dozwolony tylko wtedy, gdy jego nazwa pliku jest wpisana w music/LICENSES.md."""
     registry = config.MUSIC_DIR / "LICENSES.md"
     return registry.exists() and track.name in registry.read_text(encoding="utf-8")
+
+
+def mean_volume_db(track) -> float:
+    """Średnia głośność utworu w dB (filtr volumedetect). Służy do wyrównania różnych utworów."""
+    err = run(["ffmpeg", "-hide_banner", "-i", str(track), "-af", "volumedetect", "-vn", "-f", "null", "-"]).stderr
+    m = re.search(r"mean_volume: (-?[\d.]+) dB", err)
+    if not m:
+        raise PipelineError(f"Nie udało się zmierzyć głośności {track.name}.")
+    return float(m.group(1))
+
+
+def music_gain_db(track_mean_db: float) -> float:
+    """O ile dB zmienić utwór, by jego średnia wypadła na MUSIC_MEAN_DB (ograniczone do -30...+6 dB)."""
+    return max(-30.0, min(6.0, config.MUSIC_MEAN_DB - track_mean_db))
 
 
 def pick_music():
@@ -56,8 +71,9 @@ def run_step(film_id: str) -> None:
     video += ",format=yuv420p[v]"
     if music:
         cmd += ["-stream_loop", "-1", "-i", str(music)]         # wejście n+1: muzyka, zapętlona
-        # Muzyka cichnie do MUSIC_VOLUME; amix bez normalizacji, by lektor nie stał się cichszy.
-        audio = (f"[{n + 1}:a]volume={config.MUSIC_VOLUME}[m];"
+        # Muzyka dostaje taki zysk (dB), by jej średnia głośność wyniosła MUSIC_MEAN_DB niezależnie od utworu; amix bez normalizacji, by lektor nie stał się cichszy.
+        gain = music_gain_db(mean_volume_db(music))
+        audio = (f"[{n + 1}:a]volume={gain:.1f}dB[m];"
                  f"[{n}:a][m]amix=inputs=2:duration=first:normalize=0[a]")
     else:
         audio = f"[{n}:a]anull[a]"
