@@ -4,14 +4,16 @@ import sys
 import config
 
 from pipeline.common import PipelineError, film_dir
-from pipeline.s3_review import require_approved
+from pipeline import voices
+from pipeline.s3_review import require_approved, save_script
 from pipeline.providers import tts_elevenlabs as tts   # podmień tu, by zmienić dostawcę
 
 
 def run_step(film_id: str) -> None:
     script = require_approved(film_id)   # bez zatwierdzenia nie zużywamy znaków z limitu
     out = film_dir(film_id)
-    tts.synthesize(script["script"], out / "voice.mp3", out / "alignment.json")
+    voice = voices.voice_for(script, lambda d: save_script(film_id, d))   # ten sam lektor przy każdym ponownym uruchomieniu
+    tts.synthesize(script["script"], out / "voice.mp3", out / "alignment.json", voice)
     print(f"Zapisano {out / 'voice.mp3'}")
 
 

@@ -6,6 +6,9 @@
   python cli.py swap <id> <nr> [zapytanie]  # podmień klip (stary trafia na blacklistę)
   python cli.py rescene <id>      # nowe zapytania scen z Gemini (tekst bez zmian)
   python cli.py remix <id>        # tło (od nowa) -> montaż -> metadata (bez lektora)
+  python cli.py voices [use <id> [nazwa] | drop <id> | add <id>]  # lektorzy w rotacji
+  python cli.py library [fraza]   # polskie głosy z biblioteki + linki do próbek
+  python cli.py voice-test <id>   # próbka każdego głosu z rotacji na tym samym tekście
   python cli.py list              # filmy i ich status
   python cli.py build <id-filmu>  # lektor -> napisy -> tło -> montaż -> metadata.txt (tylko zatwierdzone)
   python cli.py run [id]          # bez id: nowy temat+scenariusz (i stop do zatwierdzenia); z id: build
@@ -17,7 +20,7 @@ import unicodedata
 from datetime import date
 
 import config
-from pipeline import s1_topic, s2_script, s3_review, s4_voice, s5_subtitles, s6_background, s7_render, s8_package
+from pipeline import s1_topic, s2_script, s3_review, s4_voice, s5_subtitles, s6_background, s7_render, s8_package, voices_cmd
 from pipeline.common import PipelineError
 
 
@@ -47,6 +50,22 @@ def main() -> None:
             s3_review.approve(args[1], "--force" in args)
         elif len(args) >= 2 and args[0] == "reject":
             s3_review.reject(args[1], " ".join(args[2:]))
+        elif args[:1] == ["voices"]:
+            sub = args[1:2]
+            if not sub:
+                voices_cmd.show()
+            elif sub == ["use"] and len(args) >= 3:
+                voices_cmd.use(args[2], " ".join(args[3:]) or None)
+            elif sub == ["drop"] and len(args) == 3:
+                voices_cmd.drop(args[2])
+            elif sub == ["add"] and len(args) == 3:
+                voices_cmd.add(args[2])
+            else:
+                sys.exit(__doc__)
+        elif args[:1] == ["library"]:
+            voices_cmd.library(" ".join(args[1:]))
+        elif len(args) == 2 and args[0] == "voice-test":
+            voices_cmd.sample(args[1])
         elif len(args) == 2 and args[0] == "clips":
             s6_background.list_clips(args[1])
         elif len(args) >= 3 and args[0] == "swap":
