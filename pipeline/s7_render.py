@@ -1,0 +1,69 @@
+"""Krok MONTAŻ. Uruchom: python -m pipeline.s7_render <id-filmu>"""
+import json
+import random
+import sys
+
+import config
+from pipeline.common import PipelineError, audio_duration, film_dir, run
+
+
+def pick_music():
+    tracks = [p for p in config.MUSIC_DIR.glob("*") if p.suffix.lower() in {".mp3", ".wav", ".m4a"}]
+    if not tracks:
+        print("[Montaż] UWAGA: folder music/ jest pusty — film bez muzyki.")
+        return None
+    return random.choice(tracks)
+
+
+def run_step(film_id: str) -> None:
+    out = film_dir(film_id)
+    voice, manifest = out / "voice.mp3", out / "bg_clips.json"
+    for f in (voice, manifest):
+        if not f.exists():
+            raise PipelineError(f"Brak {f.name} — uruchom wcześniejsze kroki (lektor, tło).")
+    clips = json.loads(manifest.read_text(encoding="utf-8"))
+
+    total = audio_duration(voice) + config.TAIL_SECONDS
+    seg = total / len(clips)          # każdy klip dostaje równy kawałek filmu
+    music = pick_music()
+    (out / "music_used.txt").write_text(music.name if music else "brak", encoding="utf-8")
+    W, H = config.VIDEO_W, config.VIDEO_H
+
+    cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error"]
+    for c in clips:
+        # -stream_loop zapętla klip krótszy niż jego kawałek, -t ucina do długości kawałka
+        cmd += ["-stream_loop", "-1", "-t", f"{seg:.3f}", "-i", c["file"]]
+    n = len(clips)
+    cmd += ["-i", str(voice)]                                  # wejście n: lektor
+    # Każdy klip: kadr pionowy 1080x1920, jednakowy fps; potem concat skleja je w jedno wideo.
+    parts = [f"[{i}:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
+             f"setsar=1,fps={config.FPS},setpts=PTS-STARTPTS[c{i}]" for i in range(n)]
+    video = ";".join(parts) + ";" + "".join(f"[c{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0"
+    if (out / "subs.ass").exists():
+        video += ",ass=subs.ass"      # ścieżka względna: ffmpeg odpala się w folderze filmu
+    else:
+        print("[Montaż] brak subs.ass — film bez napisów.")
+    video += ",format=yuv420p[v]"
+    if music:
+        cmd += ["-stream_loop", "-1", "-i", str(music)]         # wejście n+1: muzyka, zapętlona
+        # Muzyka cichnie do MUSIC_VOLUME; amix bez normalizacji, by lektor nie stał się cichszy.
+        audio = (f"[{n + 1}:a]volume={config.MUSIC_VOLUME}[m];"
+                 f"[{n}:a][m]amix=inputs=2:duration=first:normalize=0[a]")
+    else:
+        audio = f"[{n}:a]anull[a]"
+
+    cmd += ["-filter_complex", f"{video};{audio}", "-map", "[v]", "-map", "[a]",
+            "-t", f"{total:.2f}",
+            "-c:v", "libx264", "-crf", "20", "-preset", "medium",
+            "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
+            str(out / "final.mp4")]
+    print(f"[Montaż] składam film {total:.1f} s z {n} klipów...")
+    run(cmd, cwd=out)
+    print(f"Gotowe: {out / 'final.mp4'}")
+
+
+if __name__ == "__main__":
+    try:
+        run_step(sys.argv[1])
+    except (PipelineError, config.MissingConfig, IndexError) as exc:
+        sys.exit(str(exc) or "Użycie: python -m pipeline.s7_render <id-filmu>")

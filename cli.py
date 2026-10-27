@@ -1,0 +1,79 @@
+"""Użycie:
+  python cli.py new               # temat -> scenariusz (nowy folder w output/)
+  python cli.py review <id>       # (od)nowa twórz claims.md do ręcznej kontroli
+  python cli.py approve <id> [--force] | reject <id> [powód]
+  python cli.py clips <id>        # ponumerowane klipy + clips_sheet.png
+  python cli.py swap <id> <nr> [zapytanie]  # podmień klip (stary trafia na blacklistę)
+  python cli.py rescene <id>      # nowe zapytania scen z Gemini (tekst bez zmian)
+  python cli.py remix <id>        # tło (od nowa) -> montaż -> metadata (bez lektora)
+  python cli.py list              # filmy i ich status
+  python cli.py build <id-filmu>  # lektor -> napisy -> tło -> montaż -> metadata.txt (tylko zatwierdzone)
+  python cli.py run [id]          # bez id: nowy temat+scenariusz (i stop do zatwierdzenia); z id: build
+"""
+import json
+import re
+import sys
+import unicodedata
+from datetime import date
+
+import config
+from pipeline import s1_topic, s2_script, s3_review, s4_voice, s5_subtitles, s6_background, s7_render, s8_package
+from pipeline.common import PipelineError
+
+
+def slugify(text: str) -> str:
+    return re.sub(r"\s+", "-", s1_topic.normalize(text))[:40].strip("-")
+
+
+def new_film() -> str:
+    topic = s1_topic.pick_topic()
+    film_id = f"{date.today().isoformat()}-{slugify(topic)}"
+    print(f"Temat: {topic}\nPiszę scenariusz...")
+    data = s2_script.write_script(topic, film_id)
+    s1_topic.attach_film(topic, film_id)
+    claims = s3_review.write_claims(film_id)
+    print(f"\n{data['title']}\n\n{data['script']}\n\nSłowa: {s2_script.word_count(data['script'])} | folder: output/{film_id}\n\nSprawdź twierdzenia: {claims}\nPotem: python cli.py approve {film_id}")
+    return film_id
+
+
+def main() -> None:
+    args = sys.argv[1:]
+    try:
+        if args == ["new"]:
+            new_film()
+        elif len(args) == 2 and args[0] == "review":
+            print(s3_review.write_claims(args[1]))
+        elif len(args) >= 2 and args[0] == "approve":
+            s3_review.approve(args[1], "--force" in args)
+        elif len(args) >= 2 and args[0] == "reject":
+            s3_review.reject(args[1], " ".join(args[2:]))
+        elif len(args) == 2 and args[0] == "clips":
+            s6_background.list_clips(args[1])
+        elif len(args) >= 3 and args[0] == "swap":
+            s6_background.swap_clip(args[1], int(args[2]), " ".join(args[3:]) or None)
+        elif len(args) == 2 and args[0] == "rescene":
+            print("\n".join(s2_script.rescene(args[1])))
+        elif len(args) == 2 and args[0] == "remix":
+            for step in (s7_render, s8_package):      # zachowuje wybrane klipy; lektor i napisy bez zmian
+                step.run_step(args[1])
+        elif args[:1] == ["run"] and len(args) <= 2:
+            if len(args) == 1:
+                new_film()           # tu pipeline celowo się zatrzymuje: czeka na Twoje approve
+            else:
+                for step in (s4_voice, s5_subtitles, s6_background, s7_render, s8_package):
+                    step.run_step(args[1])
+        elif args == ["list"]:
+            for p in sorted(config.OUTPUT_DIR.glob("*/script.json")):
+                d = json.loads(p.read_text(encoding="utf-8"))
+                print(f"{d.get('status', 'brak'):15} {p.parent.name}")
+        elif len(args) == 2 and args[0] == "build":
+            for step in (s4_voice, s5_subtitles, s6_background, s7_render, s8_package):
+                step.run_step(args[1])
+        else:
+            sys.exit(__doc__)
+    except (PipelineError, config.MissingConfig) as exc:
+        sys.exit(f"BŁĄD: {exc}")
+
+
+if __name__ == "__main__":
+    main()

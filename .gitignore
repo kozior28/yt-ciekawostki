@@ -1,0 +1,10 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+output/
+data/cache/
+.DS_Store
+music/*.mp3
+music/*.wav
+music/*.m4a

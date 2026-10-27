@@ -1,0 +1,36 @@
+"""Ścieżki i klucze. Klucze czytamy z .env dopiero wtedy, gdy są potrzebne."""
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).parent
+load_dotenv(ROOT / ".env")
+
+MUSIC_DIR = ROOT / "music"
+CACHE_DIR = ROOT / "data" / "cache"
+OUTPUT_DIR = ROOT / "output"
+
+VIDEO_W, VIDEO_H, FPS = 1080, 1920, 30
+MUSIC_VOLUME = 0.10          # 0.10 ≈ -20 dB względem oryginału; lektor zostaje głośny
+TAIL_SECONDS = 0.6           # cisza po ostatnim słowie lektora
+
+ELEVEN_MODEL = "eleven_multilingual_v2"
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-latest")
+GEMINI_FALLBACK = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-flash-lite-latest")   # gdy główny jest przeciążony (503)
+
+TOPICS_LOG = ROOT / "data" / "topics.json"
+BAD_CLIPS = ROOT / "data" / "bad_clips.json"     # klipy odrzucone przez Ciebie (swap) — nie wrócą
+SCRIPT_WORDS = (75, 125)     # ~30-50 s czytania po polsku (ok. 2,5 słowa/s)
+
+
+class MissingConfig(Exception):
+    pass
+
+
+def require(name: str) -> str:
+    """Zwraca zmienną z .env albo rzuca czytelny błąd (bez wypisywania wartości)."""
+    value = os.getenv(name, "").strip()
+    if not value:
+        raise MissingConfig(f"Brak {name} w pliku .env — uzupełnij go i spróbuj ponownie.")
+    return value
