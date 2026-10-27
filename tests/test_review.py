@@ -37,3 +37,11 @@ def test_edit_after_approval_invalidates(film):
     s3_review.save_script(film, d)
     with pytest.raises(PipelineError):
         s3_review.require_approved(film)
+
+
+def test_review_does_not_overwrite_existing_claims(film):
+    import pytest
+    from pipeline.common import PipelineError
+    with pytest.raises(PipelineError):
+        s3_review.write_claims(film)                 # plik już jest (fixture go utworzył)
+    assert s3_review.write_claims(film, force=True)

@@ -1,6 +1,6 @@
 """Krok TŁO (Pixabay). Uruchom: python -m pipeline.s6_background <id-filmu>
 Wybiera po jednym klipie na ~5 s lektora, w kolejności scen, i zapisuje listę w bg_clips.json.
-Podmiana pojedynczego klipu: python cli.py swap <id> <numer> [nowe zapytanie]"""
+Podmiana pojedynczego klipu: .venv/bin/python cli.py swap <id> <numer> [nowe zapytanie]"""
 import json
 import math
 import sys
@@ -126,7 +126,7 @@ def swap_clip(film_id: str, number: int, query: str | None = None) -> None:
     ban_clip(old["id"])
     manifest[number - 1] = {**new, "file": download(new)}
     (out / "bg_clips.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"Klip {number}: {old['id']} -> {new['id']} ({q}). Zmontuj ponownie: python cli.py remix {film_id}")
+    print(f"Klip {number}: {old['id']} -> {new['id']} ({q}). Zmontuj ponownie: .venv/bin/python cli.py remix {film_id}")
 
 
 if __name__ == "__main__":

@@ -20,17 +20,21 @@ def save_script(film_id: str, data: dict) -> None:
     (film_dir(film_id) / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def write_claims(film_id: str) -> str:
-    """Tworzy claims.md: scenariusz + lista twierdzeń z polami wyboru do odhaczenia ręcznie."""
+def write_claims(film_id: str, force: bool = False) -> str:
+    """Tworzy claims.md: scenariusz + lista twierdzeń z polami wyboru do odhaczenia ręcznie.
+    Istniejący plik nie jest nadpisywany (zniknęłyby Twoje odhaczenia) bez force=True."""
+    path = film_dir(film_id) / "claims.md"
+    if path.exists() and not force:
+        raise PipelineError(f"{path.name} już istnieje i może zawierać Twoje odhaczenia. "
+                            f"Aby go zastąpić nowym: .venv/bin/python cli.py review {film_id} --force")
     d = load_script(film_id)
     lines = [f"# Weryfikacja: {d['title']}", "", f"Status: **{d.get('status', 'brak')}**", "",
              "## Scenariusz (możesz go poprawić w script.json — zmiana unieważnia zatwierdzenie)", "",
              d["script"], "", "## Twierdzenia do sprawdzenia",
              "Sprawdź każde w niezależnym źródle (podpowiedź od AI może być błędna lub zmyślona).",
-             "Odhacz `[x]` po sprawdzeniu. Potem: `python cli.py approve " + film_id + "`", ""]
+             "Odhacz `[x]` po sprawdzeniu. Potem: `.venv/bin/python cli.py approve " + film_id + "`", ""]
     for c in d["claims"]:
         lines += [f"- [ ] {c['claim']}", f"  - podpowiedź źródła (AI, niezweryfikowana): {c['source_hint']}"]
-    path = film_dir(film_id) / "claims.md"
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return str(path)
 
@@ -38,7 +42,7 @@ def write_claims(film_id: str) -> str:
 def unchecked_claims(film_id: str) -> int:
     path = film_dir(film_id) / "claims.md"
     if not path.exists():
-        raise PipelineError(f"Brak {path}. Najpierw: python cli.py review {film_id}")
+        raise PipelineError(f"Brak {path}. Najpierw: .venv/bin/python cli.py review {film_id}")
     return sum(1 for line in path.read_text(encoding="utf-8").splitlines() if line.startswith("- [ ]"))
 
 
@@ -68,10 +72,10 @@ def require_approved(film_id: str) -> dict:
     d = load_script(film_id)
     if d.get("status") != "approved":
         raise PipelineError(f"Scenariusz '{film_id}' nie jest zatwierdzony (status: {d.get('status', 'brak')}). "
-                            f"Sprawdź claims.md i uruchom: python cli.py approve {film_id}")
+                            f"Sprawdź claims.md i uruchom: .venv/bin/python cli.py approve {film_id}")
     if d.get("approved_hash") != script_hash(d["script"]):
         raise PipelineError("Scenariusz zmieniono po zatwierdzeniu — sprawdź go i zatwierdź ponownie: "
-                            f"python cli.py approve {film_id}")
+                            f".venv/bin/python cli.py approve {film_id}")
     return d
 
 
@@ -79,7 +83,7 @@ if __name__ == "__main__":
     try:
         cmd, fid, *rest = sys.argv[1:]
         if cmd == "review":
-            print(write_claims(fid))
+            print(write_claims(fid, "--force" in rest))
         elif cmd == "approve":
             approve(fid, "--force" in rest)
         elif cmd == "reject":

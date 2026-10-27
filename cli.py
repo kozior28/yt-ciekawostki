@@ -1,17 +1,17 @@
 """Użycie:
-  python cli.py new               # temat -> scenariusz (nowy folder w output/)
-  python cli.py review <id>       # (od)nowa twórz claims.md do ręcznej kontroli
-  python cli.py approve <id> [--force] | reject <id> [powód]
-  python cli.py clips <id>        # ponumerowane klipy + clips_sheet.png
-  python cli.py swap <id> <nr> [zapytanie]  # podmień klip (stary trafia na blacklistę)
-  python cli.py rescene <id>      # nowe zapytania scen z Gemini (tekst bez zmian)
-  python cli.py remix <id>        # tło (od nowa) -> montaż -> metadata (bez lektora)
-  python cli.py voices [use <id> [nazwa] | drop <id> | add <id>]  # lektorzy w rotacji
-  python cli.py library [fraza]   # polskie głosy z biblioteki + linki do próbek
-  python cli.py voice-test <id>   # próbka każdego głosu z rotacji na tym samym tekście
-  python cli.py list              # filmy i ich status
-  python cli.py build <id-filmu>  # lektor -> napisy -> tło -> montaż -> metadata.txt (tylko zatwierdzone)
-  python cli.py run [id]          # bez id: nowy temat+scenariusz (i stop do zatwierdzenia); z id: build
+  .venv/bin/python cli.py new               # temat -> scenariusz (nowy folder w output/)
+  .venv/bin/python cli.py review <id>       # (od)nowa twórz claims.md do ręcznej kontroli
+  .venv/bin/python cli.py approve <id> [--force] | reject <id> [powód]
+  .venv/bin/python cli.py clips <id>        # ponumerowane klipy + clips_sheet.png
+  .venv/bin/python cli.py swap <id> <nr> [zapytanie]  # podmień klip (stary trafia na blacklistę)
+  .venv/bin/python cli.py rescene <id>      # nowe zapytania scen z Gemini (tekst bez zmian)
+  .venv/bin/python cli.py remix <id>        # tło (od nowa) -> montaż -> metadata (bez lektora)
+  .venv/bin/python cli.py voices [use <id> [nazwa] | drop <id> | add <id>]  # lektorzy w rotacji
+  .venv/bin/python cli.py library [fraza]   # polskie głosy z biblioteki + linki do próbek
+  .venv/bin/python cli.py voice-test <id>   # próbka każdego głosu z rotacji na tym samym tekście
+  .venv/bin/python cli.py list              # filmy i ich status
+  .venv/bin/python cli.py build <id-filmu>  # lektor -> napisy -> tło -> montaż -> metadata.txt (tylko zatwierdzone)
+  .venv/bin/python cli.py run [id]          # bez id: nowy temat+scenariusz (i stop do zatwierdzenia); z id: build
 """
 import json
 import re
@@ -35,7 +35,7 @@ def new_film() -> str:
     data = s2_script.write_script(topic, film_id)
     s1_topic.attach_film(topic, film_id)
     claims = s3_review.write_claims(film_id)
-    print(f"\n{data['title']}\n\n{data['script']}\n\nSłowa: {s2_script.word_count(data['script'])} | folder: output/{film_id}\n\nSprawdź twierdzenia: {claims}\nPotem: python cli.py approve {film_id}")
+    print(f"\n{data['title']}\n\n{data['script']}\n\nSłowa: {s2_script.word_count(data['script'])} | folder: output/{film_id}\n\nSprawdź twierdzenia: {claims}\nPotem: .venv/bin/python cli.py approve {film_id}")
     return film_id
 
 
@@ -45,7 +45,7 @@ def main() -> None:
         if args == ["new"]:
             new_film()
         elif len(args) == 2 and args[0] == "review":
-            print(s3_review.write_claims(args[1]))
+            print(s3_review.write_claims(args[1], "--force" in args))
         elif len(args) >= 2 and args[0] == "approve":
             s3_review.approve(args[1], "--force" in args)
         elif len(args) >= 2 and args[0] == "reject":
