@@ -23,6 +23,11 @@ def mean_volume_db(track) -> float:
     return float(m.group(1))
 
 
+def voice_gain_db(voice_mean_db: float) -> float:
+    """O ile dB zmienić lektora, by jego średnia wypadła na VOICE_MEAN_DB (zakres -20...+20 dB)."""
+    return max(-20.0, min(20.0, config.VOICE_MEAN_DB - voice_mean_db))
+
+
 def music_gain_db(track_mean_db: float) -> float:
     """O ile dB zmienić utwór, by jego średnia wypadła na MUSIC_MEAN_DB (ograniczone do -30...+6 dB)."""
     return max(-30.0, min(6.0, config.MUSIC_MEAN_DB - track_mean_db))
@@ -70,15 +75,19 @@ def run_step(film_id: str) -> None:
     else:
         print("[Montaż] brak subs.ass — film bez napisów.")
     video += ",format=yuv420p[v]"
+    # Lektor: wyrównujemy głośność (głosy bywają bardzo ciche lub głośne), a alimiter chroni przed
+    # przesterowaniem po podbiciu (level=disabled = bez automatycznego podbijania, tylko ucinanie szczytów).
+    vgain = voice_gain_db(mean_volume_db(voice))
+    audio = f"[{n}:a]volume={vgain:.1f}dB,alimiter=limit=0.89:level=disabled[vo];"
     if music:
         cmd += ["-stream_loop", "-1", "-i", str(music)]         # wejście n+1: muzyka, zapętlona
-        # Muzyka dostaje taki zysk (dB), by jej średnia głośność wyniosła MUSIC_MEAN_DB niezależnie od utworu; amix bez normalizacji, by lektor nie stał się cichszy.
         gain = music_gain_db(mean_volume_db(music))
-        audio = (f"[{n + 1}:a]volume={gain:.1f}dB[m];"
-                 f"[{n}:a][m]amix=inputs=2:duration=first:normalize=0[a]")
+        # Muzyka dostaje taki zysk (dB), by jej średnia głośność wyniosła MUSIC_MEAN_DB niezależnie od utworu;
+        # amix bez normalizacji, by lektor nie stał się cichszy.
+        audio += (f"[{n + 1}:a]volume={gain:.1f}dB[m];"
+                  f"[vo][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95:level=disabled[a]")
     else:
-        audio = f"[{n}:a]anull[a]"
-
+        audio += "[vo]anull[a]"
     cmd += ["-filter_complex", f"{video};{audio}", "-map", "[v]", "-map", "[a]",
             "-t", f"{total:.2f}",
             "-c:v", "libx264", "-crf", "20", "-preset", "medium",

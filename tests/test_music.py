@@ -25,3 +25,10 @@ def test_voice_rotation_avoids_repeat_and_balances():
     counts = {k: past.count(k) for k in "abc"}
     assert max(counts.values()) - min(counts.values()) <= 2        # użycie jest wyrównane
     assert pick([{"id": "x"}], ["x"], rng)["id"] == "x"             # jeden głos: bez błędu
+
+
+def test_voice_gain_levels_and_clamps():
+    from pipeline.s7_render import voice_gain_db
+    assert round(-37.1 + voice_gain_db(-37.1), 1) == config.VOICE_MEAN_DB      # cichy głos (Jacek) podbity
+    assert round(-10.7 + voice_gain_db(-10.7), 1) == config.VOICE_MEAN_DB      # głośny głos (Arleta) ściszony
+    assert voice_gain_db(-90.0) == 20.0 and voice_gain_db(10.0) == -20.0
