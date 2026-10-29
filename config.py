@@ -17,6 +17,8 @@ VIDEO_DIM = -0.05            # lekkie przyciemnienie tła (eq brightness), żeby
 TAIL_SECONDS = 0.6           # cisza po ostatnim słowie lektora
 
 ELEVEN_MODEL = "eleven_multilingual_v2"
+CHANNEL_CTA = "Subskrybuj po nowe ciekawostki 3 razy w tygodniu."     # stopka opisu każdego filmu
+BASE_HASHTAGS = ["Shorts", "ciekawostki"]                              # YouTube pokazuje nad tytułem pierwsze 3
 VOICES_FILE = ROOT / "voices.json"     # lista lektorów w rotacji (patrz README)
 # Domyślne ustawienia syntezy; każdy głos w voices.json może je nadpisać (stability, similarity, style, speed).
 VOICE_DEFAULTS = {"stability": 0.5, "similarity": 0.75, "style": 0.0, "speed": 1.0}

@@ -34,7 +34,9 @@ Zasady:
   lektora). Każde to 2-4 słowa opisujące KONKRETNY, FILMOWALNY obraz pasujący do tego fragmentu
   (np. "greenland shark swimming", "arctic ice underwater"), nie pojęcia abstrakcyjne ("longevity").
   Jeśli temat jest niszowy i trudno o dosłowne ujęcia, użyj ogólniejszych, ale realnych (np. "deep ocean").
-- description: 1-2 zdania opisu filmu po polsku (bez hashtagów i linków).
+- description: 2-3 zdania opisu pod filmem po polsku: konkretna obietnica lub hak, najważniejszy fakt, a na końcu
+  krótkie pytanie do widzów (np. "A Ty, wiesz...? Napisz w komentarzu!"). Jeśli scenariusz coś upraszcza lub
+  twierdzenie zależy od warunków, dodaj jedno zdanie zastrzeżenia. Bez hashtagów, linków i dopisku o subskrypcji.
 - tags: 6-10 polskich tagów YouTube (krótkie frazy, bez #).
 - claims: WSZYSTKIE twierdzenia faktograficzne ze scenariusza (liczby, daty, nazwy, zależności),
   każde jako osobne zdanie, z podpowiedzią źródła (source_hint: np. nazwa instytucji lub

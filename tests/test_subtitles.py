@@ -51,3 +51,9 @@ def test_word_highlight_events():
     assert len(events) == 3                          # jedno zdarzenie na słowo
     assert events[0].count(s.HIGHLIGHT) == 1 and "ALA" in events[0]
     assert "KOTA" in events[2]
+
+
+def test_hashtags_deduplicated_and_limited():
+    from pipeline.s8_package import make_hashtags
+    assert make_hashtags(["ciekawostki", "kości", "biologia"]) == "#Shorts #ciekawostki #kości"
+    assert make_hashtags(["Ciekawostki"]) == "#Shorts #ciekawostki"

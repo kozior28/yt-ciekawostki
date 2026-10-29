@@ -27,27 +27,41 @@ def fit_tags(tags: list[str]) -> list[str]:
     return out
 
 
+def make_hashtags(tags: list[str]) -> str:
+    """#Shorts #ciekawostki + hasztagi z tagów; bez powtórzeń (wielkość liter nie ma znaczenia), razem do 3."""
+    seen, out = set(), []
+    for t in [*config.BASE_HASHTAGS, *(re.sub(r"\W+", "", x) for x in tags)]:
+        if t and t.lower() not in seen:
+            seen.add(t.lower())
+            out.append("#" + t)
+    return " ".join(out[:3])
+
+
 def build_metadata(d: dict, clips: list[dict], music: str) -> str:
     title = d["title"][:TITLE_MAX]
     description = d.get("description") or fallback_description(d["script"])
     tags = fit_tags(d.get("tags") or d.get("keywords", []))
-    hashtags = "#Shorts #ciekawostki " + " ".join("#" + re.sub(r"\W+", "", t) for t in tags[:3])
     credits = "\n".join(f"- {c['author']} — {c['page']}" for c in clips) or "- (brak)"
     return f"""TYTUŁ
 {title}
 
-OPIS (wklej do YouTube)
+OPIS (wklej do YouTube w całości)
 {description}
 
-{hashtags}
+{config.CHANNEL_CTA}
 
-Wideo w tle: Pixabay (licencja Pixabay). Autorzy klipów:
-{credits}
-Muzyka: {music}
-Lektor: wygenerowany syntetycznie (ElevenLabs).
+{make_hashtags(tags)}
+
+Obraz i muzyka: Pixabay (licencja Pixabay). Lektor: głos syntetyczny (AI).
 
 TAGI (po przecinku)
 {", ".join(tags)}
+
+KREDYTY (dla Twojej wiadomości, w opisie niepotrzebne)
+Autorzy klipów:
+{credits}
+Muzyka: {music}
+Lektor: {d.get("voice", {}).get("name", "ElevenLabs")}
 
 LISTA KONTROLNA PRZED PUBLIKACJĄ
 [ ] Obejrzałem film w całości (obraz pasuje do treści, napisy zgadzają się z głosem)
