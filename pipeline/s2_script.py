@@ -18,6 +18,16 @@ SCHEMA = {"type": "OBJECT", "properties": {
         "required": ["claim", "source_hint"]}}},
     "required": ["title", "script", "keywords", "scene_queries", "description", "tags", "claims"]}
 
+SCENE_RULES = """9-11 ANGIELSKICH zapytań do stock wideo, PO KOLEI jak w scenariuszu (jedno na ok. 5 sekund lektora).
+  Wyszukiwarka stock wideo dopasowuje luźno po tagach autorów, więc:
+  * co drugie zapytanie to samo główne hasło tematu, jedno lub dwa pospolite słowa (np. "banana", "octopus", "radiation");
+  * pozostałe to proste, konkretne obrazy z 2-3 pospolitych słów (np. "banana plantation", "ocean waves");
+  * NIE używaj rzadkich czynności ani fraz opisowych ("tentacles crawling", "heart beating slow"), zwracają przypadkowe
+    klipy (karuzele, meduzy); NIE pisz "person holding X", "eating X", bo wychodzą przypadkowi ludzie i zwierzęta;
+  * NIE używaj pojęć abstrakcyjnych ("longevity", "science concept") ani nazw własnych i zawodów;
+  * zapytania mają pasować do tonu filmu: jeśli film uspokaja (np. "nie ma się czego bać"), unikaj mrocznych obrazów
+    (opuszczone budynki, ruiny); jeśli temat jest niszowy, użyj ogólniejszego, ale realnego obrazu (np. "deep ocean")."""
+
 PROMPT = """Napisz scenariusz polskiego YouTube Shorts (lektor, bez twarzy) na temat: "{topic}".
 
 Zasady:
@@ -30,10 +40,7 @@ Zasady:
 - title: chwytliwy tytuł do 70 znaków.
 - keywords: 3-5 ANGIELSKICH haseł do wyszukania filmów w stock wideo (konkretne obrazy,
   np. "honey jar", "ancient egypt"), od najlepszego.
-- scene_queries: 7-9 ANGIELSKICH zapytań do stock wideo, PO KOLEI jak w scenariuszu (jedno na ok. 5 sekund
-  lektora). Każde to 2-4 słowa opisujące KONKRETNY, FILMOWALNY obraz pasujący do tego fragmentu
-  (np. "greenland shark swimming", "arctic ice underwater"), nie pojęcia abstrakcyjne ("longevity").
-  Jeśli temat jest niszowy i trudno o dosłowne ujęcia, użyj ogólniejszych, ale realnych (np. "deep ocean").
+- scene_queries: {scene_rules}
 - description: 2-3 zdania opisu pod filmem po polsku: konkretna obietnica lub hak, najważniejszy fakt, a na końcu
   krótkie pytanie do widzów (np. "A Ty, wiesz...? Napisz w komentarzu!"). Jeśli scenariusz coś upraszcza lub
   twierdzenie zależy od warunków, dodaj jedno zdanie zastrzeżenia. Bez hashtagów, linków i dopisku o subskrypcji.
@@ -48,9 +55,7 @@ def word_count(text: str) -> int:
     return len(text.split())
 
 
-SCENE_PROMPT = """Do poniższego scenariusza polskiego Shorts podaj 7-9 ANGIELSKICH zapytań do stock wideo,
-PO KOLEI jak w tekście (jedno na ok. 5 sekund lektora). Każde: 2-4 słowa opisujące konkretny, filmowalny
-obraz pasujący do danego fragmentu, bez pojęć abstrakcyjnych.
+SCENE_PROMPT = """Do poniższego scenariusza polskiego Shorts podaj {scene_rules}
 
 Scenariusz:
 {script}
@@ -64,14 +69,14 @@ def rescene(film_id: str) -> list[str]:
     Nie zmienia tekstu, więc zatwierdzenie (hash) zostaje ważne."""
     from pipeline.common import load_script
     d = load_script(film_id)
-    d["scene_queries"] = generate_json(SCENE_PROMPT.format(script=d["script"]), SCENE_SCHEMA, temperature=0.7)["scene_queries"]
+    d["scene_queries"] = generate_json(SCENE_PROMPT.format(scene_rules=SCENE_RULES, script=d["script"]), SCENE_SCHEMA, temperature=0.7)["scene_queries"]
     (film_dir(film_id) / "script.json").write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
     return d["scene_queries"]
 
 
 def write_script(topic: str, film_id: str, attempts: int = 3) -> dict:
     lo, hi = config.SCRIPT_WORDS
-    prompt = PROMPT.format(topic=topic, lo=lo + 10, hi=hi - 10)   # celujemy w środek zakresu
+    prompt = PROMPT.format(topic=topic, lo=lo + 10, hi=hi - 10, scene_rules=SCENE_RULES)   # celujemy w środek zakresu
     for _ in range(attempts):
         data = generate_json(prompt, SCHEMA, temperature=0.8)
         n = word_count(data["script"])
