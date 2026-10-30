@@ -32,3 +32,19 @@ def test_voice_gain_levels_and_clamps():
     assert round(-37.1 + voice_gain_db(-37.1), 1) == config.VOICE_MEAN_DB      # cichy głos (Jacek) podbity
     assert round(-10.7 + voice_gain_db(-10.7), 1) == config.VOICE_MEAN_DB      # głośny głos (Arleta) ściszony
     assert voice_gain_db(-90.0) == 20.0 and voice_gain_db(10.0) == -20.0
+
+
+def test_daily_quota_not_retried(monkeypatch):
+    import pytest
+    from pipeline import common
+
+    class Resp:
+        ok, status_code, headers = False, 429, {}
+        text = "Quota exceeded ... GenerateRequestsPerDayPerProjectPerModel-FreeTier"
+
+    calls = []
+    monkeypatch.setattr(common.requests, "request", lambda *a, **k: calls.append(1) or Resp())
+    monkeypatch.setattr(common.time, "sleep", lambda s: None)
+    with pytest.raises(common.PipelineError):
+        common.request_with_retry("POST", "http://x", service="Gemini")
+    assert len(calls) == 1          # dzienny limit: jedna próba, bez ponawiania

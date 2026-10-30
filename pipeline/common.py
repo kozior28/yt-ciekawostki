@@ -38,7 +38,10 @@ def request_with_retry(method: str, url: str, *, service: str, max_tries: int = 
 
         if resp.ok:
             return resp
-        if resp.status_code in RETRY_STATUS and attempt < max_tries:
+        # Dzienny limit (np. darmowy plan Gemini: "PerDay") nie odnowi się po kilku sekundach — ponawianie tylko
+        # zużywa kolejne zapytania, więc od razu zwracamy błąd (wywołujący może użyć modelu zapasowego).
+        daily_limit = resp.status_code == 429 and "PerDay" in resp.text
+        if resp.status_code in RETRY_STATUS and attempt < max_tries and not daily_limit:
             _sleep(attempt, resp.headers.get("Retry-After"), service, f"HTTP {resp.status_code}")
             continue
         raise PipelineError(explain_http_error(service, resp))
@@ -59,7 +62,7 @@ def explain_http_error(service: str, resp: requests.Response) -> str:
         403: "brak uprawnień do tej funkcji (plan?)",
         404: "nie znaleziono zasobu (np. zły VOICE_ID)",
         422: "serwer odrzucił dane (np. zły VOICE_ID lub parametry)",
-        429: "przekroczony limit zapytań — spróbuj za chwilę",
+        429: "przekroczony limit zapytań (minutowy lub dzienny) — spróbuj później",
     }
     hint = hints.get(resp.status_code, "nieoczekiwany błąd")
     return f"{service}: HTTP {resp.status_code} — {hint}. Odpowiedź serwera: {resp.text[:300]}"

@@ -8,13 +8,13 @@ API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateC
 
 
 def generate_json(prompt: str, schema: dict, temperature: float = 1.0) -> dict:
-    """Próbuje głównego modelu; jeśli jest przeciążony (503 mimo retry), próbuje modelu zapasowego."""
+    """Próbuje głównego modelu; jeśli jest przeciążony (503) albo wyczerpał limit (429), próbuje modelu zapasowego."""
     try:
         return _call(config.GEMINI_MODEL, prompt, schema, temperature)
     except PipelineError as exc:
-        if "HTTP 503" not in str(exc) and "nie odpowiedział" not in str(exc):
+        if not any(m in str(exc) for m in ("HTTP 503", "HTTP 429", "nie odpowiedział")):
             raise
-        print(f"[Gemini] {config.GEMINI_MODEL} przeciążony — próbuję {config.GEMINI_FALLBACK}")
+        print(f"[Gemini] {config.GEMINI_MODEL} niedostępny (przeciążenie lub limit) — próbuję {config.GEMINI_FALLBACK}")
         return _call(config.GEMINI_FALLBACK, prompt, schema, temperature)
 
 
