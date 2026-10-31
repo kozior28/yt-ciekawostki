@@ -29,8 +29,9 @@ Rules:
   "King Sigismund III Vasa of Poland"). List every such adaptation in "notes" (one short sentence each, in English).
   Also list in "notes" anything you could not translate literally.
 - title: catchy, at most 70 characters, no clickbait that the facts do not support.
-- description: 2-3 sentences with a hook, the key fact, a one-sentence caveat if the original has one, and a short
-  question to viewers at the end. No hashtags, links or subscribe lines.
+- description: write it fresh from the translated script (do NOT translate the Polish description word for word, it may
+  be generic): 2-3 sentences with a concrete hook, the key fact, a one-sentence caveat if the original simplifies
+  something, and a short question to viewers at the end. No hashtags, links or subscribe lines.
 - tags: 6-10 English YouTube tags (short phrases, no #).
 
 Polish source (JSON):
