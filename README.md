@@ -68,6 +68,18 @@ Bez `voices.json` używany jest jeden głos z `ELEVENLABS_VOICE_ID` w `.env`.
 
 Uwagi: głosy z biblioteki mają własne warunki użycia komercyjnego, które sprawdzasz sam. Nie dodawaj klonów prawdziwych osób bez ich zgody. Głosy mówią w różnym tempie (ta sama treść trwa 14–20 s), więc przy wolnych głosach pilnuj długości Shorta (do 60 s).
 
+## Kanał angielski (tłumaczenia)
+
+Drugi kanał (`en`, odbiorcy międzynarodowi, jednostki metryczne) powstaje z **tłumaczeń zatwierdzonych polskich filmów**. Fakty sprawdzasz raz, po polsku; w angielskiej wersji kontrolujesz tylko tłumaczenie.
+
+```bash
+.venv/bin/python cli.py translate <id>        # tłumaczy zatwierdzony polski film (do output_en/<id>/)
+.venv/bin/python cli.py -k en approve <id>    # po sprawdzeniu output_en/<id>/claims.md
+.venv/bin/python cli.py -k en run <id>        # angielski lektor + napisy + ten sam montaż
+```
+
+Flaga `-k en` (lub `--kanal en`) przełącza dowolną komendę na kanał angielski: osobny folder `output_en/`, osobna rotacja lektorów (`voices_en.json`; głosy: `-k en library`, `-k en voices add <voice_id>`), angielska stopka opisu i hashtagi (`config.CHANNELS`). Klipy tła i muzyka są wspólne: `translate` kopiuje `bg_clips.json` z polskiego filmu (łącznie z Twoimi `swap`). `run` zachowuje istniejące klipy; nowy dobór: `newclips <id>`. Na kanale `en` komenda `new` jest zablokowana (filmy powstają z tłumaczeń).
+
 ## Struktura
 
 ```

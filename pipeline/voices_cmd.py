@@ -36,17 +36,23 @@ def drop(voice_id: str) -> None:
 
 
 def library(query: str = "") -> None:
-    """Wypisuje polskie głosy z biblioteki z linkiem do próbki, żeby je odsłuchać przed dodaniem."""
-    for v in tts.search_library("pl", query):
+    """Wypisuje głosy z biblioteki w języku kanału z linkiem do próbki, żeby je odsłuchać przed dodaniem."""
+    for v in tts.search_library(config.LIBRARY_LANG, query):
         print(f"{v['voice_id']} | {v['name'][:40]:40} | {v.get('gender', '')} {v.get('age', '')} | "
               f"{v.get('use_case', '')} | {v.get('descriptive', '')}\n    próbka: {v.get('preview_url', '-')}")
 
 
 def add(voice_id: str) -> None:
-    """Dodaje głos z biblioteki do konta (zajmuje miejsce w planie) i do rotacji."""
-    found = next((v for v in tts.search_library("pl", "", pages=4) if v["voice_id"] == voice_id), None)
+    """Dodaje głos z biblioteki do konta (zajmuje miejsce w planie) i do rotacji. Biblioteka nie pozwala szukać
+    po identyfikatorze, więc przeszukujemy kilka stron kilku popularnych fraz w języku kanału."""
+    found = None
+    for query in ("", "narrator", "documentary", "educational", "storyteller"):
+        found = next((v for v in tts.search_library(config.LIBRARY_LANG, query, pages=4) if v["voice_id"] == voice_id), None)
+        if found:
+            break
     if not found:
-        raise PipelineError(f"Nie znalazłem {voice_id} w polskiej bibliotece (komenda library pokazuje dostępne).")
+        raise PipelineError(f"Nie znalazłem {voice_id} w bibliotece (język kanału: {config.LIBRARY_LANG}). "
+                            "Komenda library pokazuje dostępne głosy; spróbuj z frazą, np. library narrator.")
     new_id = tts.add_library_voice(found["public_owner_id"], voice_id, found["name"])
     print(f"Dodano do konta: {found['name']}")
     use(new_id, found["name"])

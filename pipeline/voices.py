@@ -6,6 +6,7 @@ import random
 from datetime import datetime
 
 import config
+from pipeline.common import PipelineError
 
 
 def load_rotation() -> list[dict]:
@@ -44,6 +45,9 @@ def voice_for(script: dict, save) -> dict | None:
         return script["voice"]
     rotation = load_rotation()
     if not rotation:
+        if config.CHANNEL != "pl":
+            raise PipelineError(f"Kanał '{config.CHANNEL}' nie ma lektorów ({config.VOICES_FILE.name}). Dodaj głosy: "
+                                f".venv/bin/python cli.py -k {config.CHANNEL} library, potem voices add <voice_id>")
         return None
     chosen = {**pick(rotation, history()), "chosen_at": datetime.now().isoformat(timespec="seconds")}
     script["voice"] = chosen

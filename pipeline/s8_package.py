@@ -52,7 +52,7 @@ OPIS (wklej do YouTube w całości)
 
 {make_hashtags(tags)}
 
-Obraz i muzyka: Pixabay (licencja Pixabay). Lektor: głos syntetyczny (AI).
+{config.CHANNEL_CREDITS}
 
 TAGI (po przecinku)
 {", ".join(tags)}

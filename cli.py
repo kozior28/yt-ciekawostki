@@ -1,8 +1,12 @@
 """Użycie:
-  .venv/bin/python cli.py new               # temat -> scenariusz (nowy folder w output/)
+Kanały: domyślnie polski. Flaga -k en (lub --kanal en) przełącza na angielski (osobny folder output_en/ i osobne głosy), np.
+  .venv/bin/python cli.py -k en approve <id>
+  .venv/bin/python cli.py translate <id>    # tłumaczy zatwierdzony polski film na angielski (do output_en/)
+  .venv/bin/python cli.py new               # temat -> scenariusz (nowy folder w output/, tylko kanał pl)
   .venv/bin/python cli.py review <id>       # (od)nowa twórz claims.md do ręcznej kontroli
   .venv/bin/python cli.py approve <id> [--force] | reject <id> [powód]
   .venv/bin/python cli.py clips <id>        # ponumerowane klipy + clips_sheet.png
+  .venv/bin/python cli.py newclips <id>     # losuje klipy tła od nowa (run zachowuje istniejące)
   .venv/bin/python cli.py swap <id> <nr> [zapytanie]  # podmień klip (stary trafia na blacklistę)
   .venv/bin/python cli.py rescene <id>      # nowe zapytania scen z Gemini (tekst bez zmian)
   .venv/bin/python cli.py remix <id>        # tło (od nowa) -> montaż -> metadata (bez lektora)
@@ -20,7 +24,7 @@ import unicodedata
 from datetime import date
 
 import config
-from pipeline import s1_topic, s2_script, s3_review, s4_voice, s5_subtitles, s6_background, s7_render, s8_package, voices_cmd
+from pipeline import translate, s1_topic, s2_script, s3_review, s4_voice, s5_subtitles, s6_background, s7_render, s8_package, voices_cmd
 from pipeline.common import PipelineError
 
 
@@ -42,8 +46,19 @@ def new_film() -> str:
 def main() -> None:
     args = sys.argv[1:]
     try:
+        for flag in ("--kanal", "-k"):                      # wspólna flaga wyboru kanału (pl domyślnie)
+            if flag in args:
+                i = args.index(flag)
+                config.set_channel(args[i + 1] if i + 1 < len(args) else "")
+                del args[i:i + 2]
         if args == ["new"]:
+            if config.CHANNEL != "pl":
+                sys.exit("Na kanale angielskim filmy powstają przez tłumaczenie: .venv/bin/python cli.py translate <id>")
             new_film()
+        elif len(args) >= 2 and args[0] == "translate":
+            d = translate.translate_film(args[1], "--force" in args)
+            print(f"{d['title']}\n\n{d['script']}\n\nUwagi tłumacza: {d['translation_notes']}\n\n"
+                  f"Sprawdź: output_en/{args[1]}/claims.md\nPotem: .venv/bin/python cli.py -k en approve {args[1]}")
         elif len(args) == 2 and args[0] == "review":
             print(s3_review.write_claims(args[1], "--force" in args))
         elif len(args) >= 2 and args[0] == "approve":
@@ -66,6 +81,8 @@ def main() -> None:
             voices_cmd.library(" ".join(args[1:]))
         elif len(args) == 2 and args[0] == "voice-test":
             voices_cmd.sample(args[1])
+        elif len(args) == 2 and args[0] == "newclips":
+            s6_background.run_step(args[1], refresh=True)
         elif len(args) == 2 and args[0] == "clips":
             s6_background.list_clips(args[1])
         elif len(args) >= 3 and args[0] == "swap":

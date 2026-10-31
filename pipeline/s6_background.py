@@ -77,9 +77,14 @@ def download(clip: dict) -> str:
     return str(path)
 
 
-def run_step(film_id: str) -> None:
+def run_step(film_id: str, refresh: bool = False) -> None:
+    """Dobiera klipy; jeśli bg_clips.json już istnieje, zachowuje go (Twoje swap-y i klipy skopiowane z wersji
+    polskiej nie giną przy ponownym run). Nowy dobór: refresh=True (cli.py newclips <id>)."""
     script = load_script(film_id)
     out = film_dir(film_id)
+    if (out / "bg_clips.json").exists() and not refresh:
+        print("[Pixabay] zachowuję istniejące klipy (bg_clips.json). Nowy dobór: .venv/bin/python cli.py newclips " + film_id)
+        return
     voice = out / "voice.mp3"
     if not voice.exists():
         raise PipelineError("Brak voice.mp3 — najpierw krok lektora (potrzebna długość filmu).")
