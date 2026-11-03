@@ -113,6 +113,8 @@ def list_clips(film_id: str) -> None:
     run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(out / "final.mp4"),
          "-vf", f"select='{mids}',scale=216:-1,tile={len(manifest)}x1", "-frames:v", "1", str(out / "clips_sheet.png")])
     print(f"Podgląd: {out / 'clips_sheet.png'}")
+    print("Sprawdź, czy każdy klip pokazuje to, o czym mówi lektor (np. Księżyc zamiast Marsa). "
+          "Pierwszy klip to miniatura, więc musi pasować najbardziej. Podmiana: swap <id> <nr> [zapytanie].")
 
 
 def swap_clip(film_id: str, number: int, query: str | None = None) -> None:

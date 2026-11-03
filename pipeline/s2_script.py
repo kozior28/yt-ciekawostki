@@ -32,8 +32,12 @@ PROMPT = """Napisz scenariusz polskiego YouTube Shorts (lektor, bez twarzy) na t
 
 Zasady:
 - script: czysty tekst do przeczytania na głos, {lo}-{hi} słów (ok. 30-50 sekund), po polsku.
-- Pierwsze zdanie to mocny hook, który zatrzymuje scrollowanie (pytanie, paradoks, liczba).
-- Krótkie zdania, potoczny ale poprawny język, zakończ puentą lub pytaniem do widza.
+- Pierwsze zdanie (maks. 10 słów) to od razu zaskakujące twierdzenie, paradoks lub liczba, np. "Zachód słońca na Marsie
+  jest niebieski." Bez wstępów i definicji typu "X jest nazywany...", "Czy wiesz, że...", "Dzisiaj opowiem...".
+- Krótkie zdania, potoczny ale poprawny język.
+- Zakończenie: jedno krótkie pytanie do widza, na które łatwo odpowiedzieć lub się pokłócić (np. "Wiedziałeś o tym?",
+  "Co zaskoczyło Cię bardziej?"), nie "Chciałbyś...?". Najlepiej, gdy ostatnie zdanie płynnie wraca do hooka,
+  żeby film dobrze się zapętlał.
 - Bez emotikon, nawiasów, didaskaliów, list i nagłówków — tylko tekst lektora.
 - Liczby i skróty pisz słowami tak, jak się je czyta ("dwa tysiące", nie "2000").
 - Tylko fakty, które jesteś pewien; nie wymyślaj liczb, nazwisk ani źródeł.
