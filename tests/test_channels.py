@@ -29,7 +29,7 @@ def pl_film(tmp_path, monkeypatch):
     monkeypatch.setitem(config.CHANNELS["en"], "output", tmp_path / "en")
     d = tmp_path / "pl" / "f1"
     d.mkdir(parents=True)
-    script = {"title": "T", "script": "Tekst.", "description": "Opis.", "tags": ["a"], "keywords": ["k"],
+    script = {"title": "T", "script": " ".join(["słowo"] * 90), "description": "Opis.", "tags": ["a"], "keywords": ["k"],
               "scene_queries": ["octopus"], "claims": [{"claim": "Fakt", "source_hint": "x"}],
               "status": "approved", "approved_hash": "h", "voice": {"id": "pl-voice"}}
     (d / "script.json").write_text(json.dumps(script), encoding="utf-8")

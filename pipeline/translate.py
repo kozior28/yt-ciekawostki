@@ -56,11 +56,12 @@ def translate_film(film_id: str, force: bool = False) -> dict:
     if dest.exists() and not force:
         raise PipelineError(f"Film {film_id} jest już przetłumaczony ({dest}). Użyj --force, aby nadpisać.")
 
-    lo, hi = config.SCRIPT_WORDS
+    n_src = word_count(src["script"])          # długość tłumaczenia wynika z oryginału, nie z limitu nowych scenariuszy
+    lo, hi = round(n_src * 0.8), round(n_src * 1.25)
     payload = json.dumps({k: src.get(k) for k in ("title", "script", "description", "tags", "claims")},
                          ensure_ascii=False, indent=2)
     for _ in range(3):
-        t = generate_json(PROMPT.format(lo=lo + 10, hi=hi - 10, source=payload), SCHEMA, temperature=0.4)
+        t = generate_json(PROMPT.format(lo=round(n_src * 0.9), hi=round(n_src * 1.1), source=payload), SCHEMA, temperature=0.4)
         n = word_count(t["script"])
         if lo <= n <= hi:
             break

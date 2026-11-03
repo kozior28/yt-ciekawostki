@@ -18,8 +18,10 @@ SCHEMA = {"type": "OBJECT", "properties": {
         "required": ["claim", "source_hint"]}}},
     "required": ["title", "script", "keywords", "scene_queries", "description", "tags", "claims"]}
 
-SCENE_RULES = """9-11 ANGIELSKICH zapytań do stock wideo, PO KOLEI jak w scenariuszu (jedno na ok. 5 sekund lektora).
+SCENE_RULES = """5-7 ANGIELSKICH zapytań do stock wideo, PO KOLEI jak w scenariuszu (jedno na ok. 5 sekund lektora).
   Wyszukiwarka stock wideo dopasowuje luźno po tagach autorów, więc:
+  * PIERWSZE zapytanie to najbardziej wyrazisty, ruchomy i barwny obraz wprost z tematu (pospolite hasło tematu, np.
+    "octopus", "mushroom"): pierwsza klatka decyduje, czy widz zostanie, więc nie zaczynaj od ogólników ani laboratoriów;
   * co drugie zapytanie to samo główne hasło tematu, jedno lub dwa pospolite słowa (np. "banana", "octopus", "radiation");
   * pozostałe to proste, konkretne obrazy z 2-3 pospolitych słów (np. "banana plantation", "ocean waves");
   * NIE używaj rzadkich czynności ani fraz opisowych ("tentacles crawling", "heart beating slow"), zwracają przypadkowe
@@ -31,7 +33,7 @@ SCENE_RULES = """9-11 ANGIELSKICH zapytań do stock wideo, PO KOLEI jak w scenar
 PROMPT = """Napisz scenariusz polskiego YouTube Shorts (lektor, bez twarzy) na temat: "{topic}".
 
 Zasady:
-- script: czysty tekst do przeczytania na głos, {lo}-{hi} słów (ok. 30-50 sekund), po polsku.
+- script: czysty tekst do przeczytania na głos, {lo}-{hi} słów (ok. 25-30 sekund), po polsku.
 - Pierwsze zdanie (maks. 10 słów) to od razu zaskakujące twierdzenie, paradoks lub liczba, np. "Zachód słońca na Marsie
   jest niebieski." Bez wstępów i definicji typu "X jest nazywany...", "Czy wiesz, że...", "Dzisiaj opowiem...".
 - Krótkie zdania, potoczny ale poprawny język.
