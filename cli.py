@@ -3,6 +3,9 @@ Kanały: domyślnie polski. Flaga -k en (lub --kanal en) przełącza na angielsk
   .venv/bin/python cli.py -k en approve <id>
   .venv/bin/python cli.py translate <id>    # tłumaczy zatwierdzony polski film na angielski (do output_en/)
   .venv/bin/python cli.py new               # temat -> scenariusz (nowy folder w output/, tylko kanał pl)
+  .venv/bin/python cli.py batch <n>         # n nowych scenariuszy naraz (1-10), potem jedna weryfikacja faktów
+  .venv/bin/python cli.py buildall          # montuje wszystkie zatwierdzone filmy bez final.mp4 (działa też z -k en)
+  (approve i translate przyjmują wiele id naraz: approve <id1> <id2> ...)
   .venv/bin/python cli.py review <id>       # (od)nowa twórz claims.md do ręcznej kontroli
   .venv/bin/python cli.py approve <id> [--force] | reject <id> [powód]
   .venv/bin/python cli.py clips <id>        # ponumerowane klipy + clips_sheet.png
@@ -43,6 +46,58 @@ def new_film() -> str:
     return film_id
 
 
+def batch(n: int) -> list[str]:
+    """Generuje n nowych scenariuszy pod jedną weryfikację faktów (lektor i montaż dopiero po approve: buildall)."""
+    made, failures = [], 0
+    for i in range(n):
+        print(f"\n=== Scenariusz {i + 1}/{n} ===")
+        try:
+            made.append(new_film())
+            failures = 0
+        except PipelineError as exc:
+            failures += 1
+            print(f"BŁĄD: {exc}\nPomijam ten scenariusz.")
+            if failures >= 2:           # dwa błędy z rzędu to zwykle limit Gemini: dalsze próby nic nie dadzą
+                print("Dwa błędy z rzędu — przerywam (prawdopodobnie limit Gemini; spróbuj później).")
+                break
+    if made:
+        ids = " ".join(made)
+        print(f"\n=== Gotowe scenariusze: {len(made)} ===\n" + "\n".join(f"  {m}" for m in made) +
+              f"\n\n1. Sprawdź output/<id>/claims.md każdego filmu i odhacz [x].\n"
+              f"2. .venv/bin/python cli.py approve {ids}\n3. .venv/bin/python cli.py buildall")
+    return made
+
+
+def build_all() -> list[str]:
+    """Montuje wszystkie zatwierdzone filmy kanału, które nie mają jeszcze final.mp4, i generuje podglądy klipów."""
+    todo = []
+    for p in sorted(config.OUTPUT_DIR.glob("*/script.json")):
+        d = json.loads(p.read_text(encoding="utf-8"))
+        if d.get("status") == "approved" and not (p.parent / "final.mp4").exists():
+            todo.append(p.parent.name)
+    if not todo:
+        print("Brak zatwierdzonych filmów do zmontowania.")
+        return []
+    done, failed = [], []
+    for film_id in todo:
+        print(f"\n=== {film_id} ===")
+        try:
+            for step in (s4_voice, s5_subtitles, s6_background, s7_render, s8_package):
+                step.run_step(film_id)
+            s6_background.list_clips(film_id)
+            done.append(film_id)
+        except PipelineError as exc:
+            print(f"BŁĄD: {exc}")
+            failed.append(film_id)
+    print(f"\n=== Zmontowano: {len(done)}, błędy: {len(failed)} ===")
+    if done:
+        print("Obejrzyj clips_sheet.png w folderze każdego filmu i podmień niepasujące klipy:\n"
+              "  .venv/bin/python cli.py swap <id> <nr> [zapytanie]  potem  remix <id>")
+    if failed:
+        print("Nie udało się: " + ", ".join(failed) + " — popraw przyczynę i uruchom buildall ponownie.")
+    return done
+
+
 def main() -> None:
     args = sys.argv[1:]
     try:
@@ -55,14 +110,41 @@ def main() -> None:
             if config.CHANNEL != "pl":
                 sys.exit("Na kanale angielskim filmy powstają przez tłumaczenie: .venv/bin/python cli.py translate <id>")
             new_film()
+        elif len(args) == 2 and args[0] == "batch" and args[1].isdigit():
+            if config.CHANNEL != "pl":
+                sys.exit("Na kanale angielskim filmy powstają przez tłumaczenie: .venv/bin/python cli.py translate <id> [<id> ...]")
+            if not 1 <= int(args[1]) <= 10:
+                sys.exit("batch: podaj liczbę od 1 do 10.")
+            batch(int(args[1]))
+        elif args == ["buildall"]:
+            build_all()
         elif len(args) >= 2 and args[0] == "translate":
-            d = translate.translate_film(args[1], "--force" in args)
-            print(f"{d['title']}\n\n{d['script']}\n\nUwagi tłumacza: {d['translation_notes']}\n\n"
-                  f"Sprawdź: output_en/{args[1]}/claims.md\nPotem: .venv/bin/python cli.py -k en approve {args[1]}")
+            ids = [a for a in args[1:] if not a.startswith("--")]
+            for film_id in ids:
+                try:
+                    d = translate.translate_film(film_id, "--force" in args)
+                except PipelineError as exc:
+                    if len(ids) == 1:
+                        raise
+                    print(f"BŁĄD ({film_id}): {exc}")
+                    continue
+                print(f"{d['title']}\n\n{d['script']}\n\nUwagi tłumacza: {d['translation_notes']}\n\n"
+                      f"Sprawdź: output_en/{film_id}/claims.md\nPotem: .venv/bin/python cli.py -k en approve {film_id}")
         elif len(args) == 2 and args[0] == "review":
             print(s3_review.write_claims(args[1], "--force" in args))
         elif len(args) >= 2 and args[0] == "approve":
-            s3_review.approve(args[1], "--force" in args)
+            ids = [a for a in args[1:] if not a.startswith("--")]
+            failed = []
+            for film_id in ids:
+                try:
+                    s3_review.approve(film_id, "--force" in args)
+                except PipelineError as exc:
+                    if len(ids) == 1:
+                        raise
+                    print(f"BŁĄD ({film_id}): {exc}")
+                    failed.append(film_id)
+            if failed:
+                sys.exit("Nie zatwierdzono: " + ", ".join(failed))
         elif len(args) >= 2 and args[0] == "reject":
             s3_review.reject(args[1], " ".join(args[2:]))
         elif args[:1] == ["voices"]:

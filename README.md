@@ -32,6 +32,9 @@ Wszystkie komendy uruchamiasz z folderu projektu jako `.venv/bin/python cli.py .
 | `approve <id>` | zatwierdza (wymaga odhaczonych `[x]` w `claims.md`; `--force` pomija) |
 | `reject <id> [powód]` | odrzuca scenariusz |
 | `run <id>` | po zatwierdzeniu: lektor → napisy → tło → montaż → metadane |
+| `batch <n>` | n nowych scenariuszy naraz (1–10), jedna weryfikacja faktów dla wszystkich |
+| `buildall` | montuje wszystkie zatwierdzone filmy bez `final.mp4` i robi podglądy klipów (działa też z `-k en`) |
+| `approve <id1> <id2> ...` | zatwierdza wiele filmów naraz (tak samo `translate`) |
 | `list` | filmy i ich status |
 | `clips <id>` | ponumerowane klipy tła + `clips_sheet.png` |
 | `swap <id> <nr> [zapytanie]` | podmienia klip (stary trafia na czarną listę) |
@@ -44,6 +47,8 @@ Wszystkie komendy uruchamiasz z folderu projektu jako `.venv/bin/python cli.py .
 | `voice-test <id>` | próbki wszystkich głosów z rotacji na tym samym fragmencie (zużywa ok. 200 znaków na głos) |
 
 Przepływ: `run` → sprawdź `claims.md` (zmień `- [ ]` na `- [x]`) → `approve <id>` → `run <id>` → obejrzyj → ewentualnie `clips` / `swap` / `remix`.
+
+Tydzień naraz: `batch 5` → sprawdź `claims.md` każdego → `approve <id1> ... <id5>` → `buildall` → obejrzyj `clips_sheet.png` i podmień klipy (`swap`, `remix`) → `translate <id1> ... <id5>` → sprawdź angielskie `claims.md` → `-k en approve <id1> ...` → `-k en buildall`. Publikacje planujesz w Studio (data i godzina przy wgrywaniu). Limit Gemini (free: ok. 20 zapytań dziennie na główny model) wystarcza na kilka scenariuszy dziennie, więc przy `batch 5` możliwy jest przestój na modelu zapasowym.
 
 Wynik trafia do `output/<id>/`: `final.mp4`, `metadata.txt` (tytuł, opis, tagi, atrybucja, lista kontrolna).
 
