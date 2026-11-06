@@ -51,7 +51,7 @@ GEMINI_FALLBACK = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-flash-lite-latest")
 
 TOPICS_LOG = ROOT / "data" / "topics.json"
 BAD_CLIPS = ROOT / "data" / "bad_clips.json"     # klipy odrzucone przez Ciebie (swap) — nie wrócą
-SCRIPT_WORDS = (55, 80)      # ~22-32 s czytania po polsku (ok. 2,5 słowa/s); widzowie oglądają średnio ~19 s
+SCRIPT_WORDS = (45, 80)      # ~18-32 s czytania po polsku (ok. 2,5 słowa/s); widzowie oglądają średnio ~19 s
 
 
 class MissingConfig(Exception):
