@@ -1,8 +1,20 @@
 # yt-ciekawostki
 
-Lokalny pipeline do polskich YouTube Shorts z ciekawostkami (bez twarzy):
-temat (Gemini) → scenariusz (Gemini) → **Twoja weryfikacja** → lektor (ElevenLabs) → napisy → tło (Pixabay) → montaż (FFmpeg) → `final.mp4` + `metadata.txt`.
-Nic nie wysyła się na YouTube. Publikujesz ręcznie.
+**EN:** A command-line Python pipeline that produces vertical trivia videos (YouTube Shorts) in Polish and English: topic and script generation, a manual fact-checking gate, AI voice-over, word-highlighted subtitles, stock footage selection and video assembly. Documentation below is in Polish.
+
+**PL:** Lokalny pipeline w Pythonie do YouTube Shorts z ciekawostkami (bez twarzy), po polsku i po angielsku:
+temat (Gemini) → scenariusz (Gemini) → **ręczna weryfikacja faktów** → lektor (ElevenLabs) → napisy → tło (Pixabay) → montaż (FFmpeg) → `final.mp4` + `metadata.txt`.
+Nic nie wysyła się na YouTube automatycznie. Publikuje się ręcznie.
+
+## Najważniejsze rozwiązania
+
+- **Człowiek zatwierdza fakty:** lektor i montaż ruszają dopiero po odhaczeniu listy twierdzeń; zmiana tekstu scenariusza unieważnia zatwierdzenie (hash SHA-256).
+- **Odporność na błędy API:** ponawianie z narastającą przerwą, brak ponawiania po wyczerpaniu limitu dziennego, zapasowy model Gemini.
+- **Napisy z podświetlaniem słowa:** format ASS generowany z czasów znaków zwracanych przez syntezę mowy.
+- **Dźwięk:** wyrównywanie głośności lektorów i muzyki, rotacja głosów między filmami.
+- **Praca wsadowa i dwa kanały:** generowanie i montaż wielu filmów naraz, tłumaczenie zatwierdzonych scenariuszy na angielski.
+
+**Technologie:** Python 3.12, FFmpeg (libass), REST API (Gemini, ElevenLabs, Pixabay), pytest.
 
 ## Wymagania i instalacja
 
@@ -10,8 +22,9 @@ Nic nie wysyła się na YouTube. Publikujesz ręcznie.
 - Środowisko wirtualne i zależności:
 
 ```bash
-cd /Users/kozior/yt-ciekawostki
-/opt/homebrew/bin/python3.12 -m venv .venv
+git clone https://github.com/kozior28/yt-ciekawostki.git
+cd yt-ciekawostki
+python3.12 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 cp .env.example .env      # i wpisz klucze
 ```
@@ -102,8 +115,9 @@ pipeline/
   s6_background.py      # klipy Pixabay, clips/swap
   s7_render.py          # montaż FFmpeg 1080x1920
   s8_package.py         # metadata.txt
+  translate.py          # tłumaczenie zatwierdzonego filmu na angielski
   providers/            # llm_gemini.py, tts_elevenlabs.py (do podmiany)
-voices.json             # lektorzy w rotacji
+voices.json             # lektorzy w rotacji (kanał angielski: voices_en.json)
 music/                  # Twoja muzyka royalty-free + LICENSES.md
 data/                   # topics.json, bad_clips.json, cache/
 output/                 # gotowe filmy
